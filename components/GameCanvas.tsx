@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 
 type Props = {
   houseCount: number;
+  forFun?: boolean;
   onDelivered: (house: number) => Promise<string>;
   onFinished: () => void;
   onError: (msg: string) => void;
@@ -25,6 +26,7 @@ export default function GameCanvas(props: Props) {
       if (cancelled || !ref.current) return;
       game = new SleighGame(ref.current, {
         houseCount: cb.current.houseCount,
+        forFun: cb.current.forFun,
         font,
         onDelivered: (house) => cb.current.onDelivered(house),
         onFinished: () => cb.current.onFinished(),

@@ -182,3 +182,5 @@ textarea { min-height: 78px; resize: vertical; }
 .hud-turbo { position: absolute; left: 0; right: 0; top: 48px; text-align: center; font-size: clamp(11px, 2.8vw, 16px); color: #fff3a0; text-shadow: 2px 2px 0 var(--red-dark); opacity: 0; transition: opacity .2s; }
 .hud-turbo.show { opacity: 1; animation: turbo-pulse .25s steps(2) infinite; }
 @keyframes turbo-pulse { 50% { color: var(--gold); } }
+.hud-fun { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: clamp(9px, 2.2vw, 12px); color: #9fe8a8; text-shadow: 2px 2px 0 #000; pointer-events: none; }
+@media (pointer: coarse) { .hud-fun { bottom: auto; top: 70px; } }

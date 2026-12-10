@@ -19,6 +19,7 @@ export default function PlayPage() {
   const [busy, setBusy] = useState(false);
   const [giftee, setGiftee] = useState<Giftee | null>(null);
   const [houses, setHouses] = useState(0);
+  const [fun, setFun] = useState(false);
   const pinRef = useRef("");
 
   const loadState = useCallback(async () => {
@@ -74,13 +75,24 @@ export default function PlayPage() {
     return d.giftee.name as string;
   }, [me]);
 
+  // Just-for-fun replays never call the server: the draw is already locked in.
+  const FUN_SIGNS = ["HO HO HO!", "NICE SHOT!", "BULLSEYE!", "JOLLY GOOD!", "SLEIGH QUEEN", "SLEIGH KING", "ELF-TASTIC!"];
+  const onFunDelivered = useCallback(async () => FUN_SIGNS[Math.floor(Math.random() * FUN_SIGNS.length)], []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function playForFun() {
+    sfx.unlock();
+    setFun(true);
+    setStep("game");
+  }
+
   const others = state?.players.filter((p) => p.id !== me?.id) ?? [];
 
   if (step === "game") {
     return (
       <GameCanvas
-        houseCount={houses}
-        onDelivered={onDelivered}
+        forFun={fun}
+        houseCount={fun ? Math.max(3, state?.count ?? 8) : houses}
+        onDelivered={fun ? onFunDelivered : onDelivered}
         onFinished={() => setStep("reveal")}
         onError={(m) => {
           setError(m);
@@ -200,6 +212,13 @@ export default function PlayPage() {
           <div className="panel center">
             <p style={{ margin: "0 0 8px" }}>🤫 Keep it secret! Take a screenshot if you like.</p>
             <p className="muted" style={{ margin: 0 }}>Come back anytime with your PIN to see this card again.</p>
+          </div>
+          <div className="panel center">
+            <h2 style={{ marginBottom: 6 }}>PLAY AGAIN FOR FUN</h2>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Fly the route again just for fun. Your match is locked in and won&apos;t change.
+            </p>
+            <button className="btn green" onClick={playForFun}>{fun ? "ONE MORE RUN ▶" : "PLAY FOR FUN ▶"}</button>
           </div>
           <div className="center"><Link className="btn ghost" href="/">DONE</Link></div>
         </>

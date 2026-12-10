@@ -15,6 +15,8 @@ export type GameOptions = {
   font: string;
   /** Called when a present goes down a chimney with that house's index. Resolves to the giftee's name. */
   onDelivered: (house: number) => Promise<string>;
+  /** Replay just for fun: nothing is drawn, the sign shows a cheer instead of a name. */
+  forFun?: boolean;
   /** Called after the reveal animation finishes. */
   onFinished: () => void;
   onError: (message: string) => void;
@@ -128,6 +130,7 @@ export class SleighGame {
       <div class="hud-top"><div class="hud-stat"></div><button class="hud-mute" type="button"></button></div>
       <div class="hud-msg"></div>
       <div class="hud-turbo"></div>
+      ${opts.forFun ? '<div class="hud-fun">★ JUST FOR FUN ★</div>' : ""}
       <div class="hud-hint blink">▲▼ OR W/S TO FLY · SPACE OR TAP TO DROP</div>
       <div class="hud-pad">
         <button type="button" class="hud-btn" data-dir="up" aria-label="Fly up">▲</button>
@@ -853,7 +856,7 @@ export class SleighGame {
         const at = new THREE.Vector3();
         h.signBoard.getWorldPosition(at);
         this.burst(at, 40, [0, 1, 2, 3, 4]);
-        this.flash(`<span class="hud-small">YOUR GIFTEE IS</span><br>${escapeHtml(this.gifteeName!.toUpperCase())}`, 60000, true);
+        this.flash(`<span class="hud-small">${this.opts.forFun ? "JUST FOR FUN" : "YOUR GIFTEE IS"}</span><br>${escapeHtml(this.gifteeName!.toUpperCase())}`, 60000, true);
       }
       if (this.flipT > dur + 3.4 && this.state === "reveal") {
         this.state = "done";

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "node scripts/seed-test.mjs"
+    "seed": "node scripts/seed-test.mjs",
+    "seed:prod": "node scripts/seed-prod.mjs"
   },
   "dependencies": {
     "@upstash/redis": "1.41.1",
