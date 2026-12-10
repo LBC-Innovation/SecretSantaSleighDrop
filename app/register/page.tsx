@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { markRegistered } from "@/lib/progress";
 import { QUESTIONS, type Question } from "@/lib/questions";
 
 type State = { registrationOpen: boolean; budget: string } | null;
@@ -39,6 +40,7 @@ export default function RegisterPage() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Something went wrong");
       setDone(d.name);
+      markRegistered(d.name);
       window.scrollTo(0, 0);
     } catch (err) {
       setError((err as Error).message);

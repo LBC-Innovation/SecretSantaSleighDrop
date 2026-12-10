@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import GameCanvas from "@/components/GameCanvas";
 import AnswerList from "@/components/AnswerList";
 import { sfx } from "@/game/sfx";
+import { markRegistered } from "@/lib/progress";
 
 type Player = { id: string; name: string };
 type PublicState = { gameUnlocked: boolean; budget: string; count: number; players: Player[] };
@@ -53,6 +54,7 @@ export default function PlayPage() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       pinRef.current = pin;
+      markRegistered(me.name); // a correct PIN proves they registered
       if (d.alreadyDrawn) {
         setGiftee(d.giftee);
         setStep("reveal");

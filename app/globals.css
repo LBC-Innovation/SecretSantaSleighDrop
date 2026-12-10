@@ -202,3 +202,5 @@ textarea { min-height: 78px; resize: vertical; }
 @media (max-width: 640px) { .title-cols { grid-template-columns: 1fr; gap: 6px; } .title-card { padding: 14px 12px 16px; } }
 .title-start { animation: start-pulse 1s steps(2) infinite; }
 @keyframes start-pulse { 50% { background: var(--green-dark); color: var(--gold); } }
+.link-btn { background: none; border: 0; padding: 4px; color: var(--ice); font-family: var(--term); font-size: 22px; text-decoration: underline; cursor: pointer; }
+.link-btn:hover { color: var(--gold); }
