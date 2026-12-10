@@ -44,6 +44,22 @@ export type House = {
   bulbs: Bulb[];
   smoke: THREE.Mesh[];
   anim: ((t: number) => void)[];
+  /** Only on the Grinch house: the grump who storms out when you deliver there. */
+  grump?: Grump;
+};
+
+export type Grump = {
+  body: THREE.Group;
+  fistArm: THREE.Group;
+  otherArm: THREE.Group;
+  head: THREE.Group;
+  door: THREE.Mesh;
+  doorPivot: THREE.Group;
+  bubble: THREE.Mesh;
+  bubbleCtx: CanvasRenderingContext2D;
+  bubbleTex: THREE.CanvasTexture;
+  doorX: number;
+  front: number;
 };
 
 /** Shared material/geometry cache + small builders. */
@@ -561,8 +577,13 @@ export function buildHouse(kit: Kit, index: number, theme: Theme, lights: LightS
 
   const doorX = -chimneyX * 0.15;
   const door = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.8), ps1Mat({ map: doorTex(grinch ? 0x2a3a1a : [0x7a2020, 0x204a7a, 0x2a5a2a, 0x5a3a7a][Math.floor(r() * 4)]) }));
-  door.position.set(doorX, 0.9, front);
-  group.add(door);
+  // the door hangs on a hinge so the Grinch house's door can swing open
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(doorX - 0.475, 0, front + 0.01);
+  door.position.set(0.475, 0.9, 0);
+  doorPivot.add(door);
+  group.add(doorPivot);
+  const grump = grinch ? buildGrump(kit, doorX, front, door, doorPivot, group) : undefined;
   const winMat = ps1Mat({ map: windowTex(), emissive: 1 });
   const eyesMat = ps1Mat({ map: eyesWindowTex(), emissive: 1 });
   for (const wx of [-hw * 0.6, hw * 0.6]) {
@@ -607,7 +628,7 @@ export function buildHouse(kit: Kit, index: number, theme: Theme, lights: LightS
   group.visible = false;
   return {
     group, index, theme, k: -999, hw, hwRoof, wallH, roofH, chimneyX, chimneyTop,
-    sign, signBoard: board, signCtx: ctx, signTex: tex, bulbs: c.bulbs, smoke, anim: c.anim,
+    sign, signBoard: board, signCtx: ctx, signTex: tex, bulbs: c.bulbs, smoke, anim: c.anim, grump,
   };
 }
 
@@ -631,4 +652,96 @@ export function planNeighborhood(count: number, r: () => number): { theme: Theme
     else out.push({ theme: themes[ti++ % themes.length], lights: lights[i % lights.length] });
   }
   return out;
+}
+
+// ------------------------------------------------------------------ the grump
+/** A scrawny, fuzzy green grump in a tatty robe. Hidden until he storms out. */
+function buildGrump(kit: Kit, doorX: number, front: number, door: THREE.Mesh, doorPivot: THREE.Group, house: THREE.Group): Grump {
+  const fur = kit.mat(0x6a9a2a);
+  const furDark = kit.mat(0x4a7a1a);
+  const robe = kit.mat(0x5a3a5a);
+  const robeTrim = kit.mat(0x8a6a8a);
+  const black = kit.mat(0x101010);
+  const yellow = kit.mat(0xf4e040, 0.9);
+  const red = kit.mat(0xb02020);
+
+  const body = new THREE.Group();
+  // legs + floppy slippers
+  kit.box(0.16, 0.7, 0.16, fur, -0.16, 0.35, 0, body);
+  kit.box(0.16, 0.7, 0.16, fur, 0.16, 0.35, 0, body);
+  kit.box(0.28, 0.14, 0.42, robeTrim, -0.18, 0.07, 0.08, body);
+  kit.box(0.28, 0.14, 0.42, robeTrim, 0.18, 0.07, 0.08, body);
+  // pot belly in a robe
+  kit.box(0.78, 0.85, 0.52, robe, 0, 1.12, 0, body);
+  kit.box(0.5, 0.55, 0.1, fur, 0, 1.12, 0.27, body); // furry belly peeking out
+  kit.box(0.82, 0.1, 0.56, robeTrim, 0, 0.92, 0, body); // belt
+  // head
+  const head = new THREE.Group();
+  head.position.set(0, 1.85, 0);
+  body.add(head);
+  kit.box(0.62, 0.6, 0.55, fur, 0, 0, 0, head);
+  kit.box(0.66, 0.16, 0.58, furDark, 0, 0.32, 0, head); // shaggy brow ridge
+  kit.cone(0.12, 0.35, furDark, -0.36, 0.25, 0, head, 4).rotation.z = 0.9; // pointy ears
+  kit.cone(0.12, 0.35, furDark, 0.36, 0.25, 0, head, 4).rotation.z = -0.9;
+  kit.box(0.14, 0.1, 0.05, yellow, -0.14, 0.08, 0.28, head); // glaring eyes
+  kit.box(0.14, 0.1, 0.05, yellow, 0.14, 0.08, 0.28, head);
+  kit.box(0.05, 0.08, 0.06, red, -0.14, 0.08, 0.3, head);
+  kit.box(0.05, 0.08, 0.06, red, 0.14, 0.08, 0.3, head);
+  kit.box(0.2, 0.05, 0.06, black, -0.14, 0.18, 0.29, head).rotation.z = -0.45; // angry brows
+  kit.box(0.2, 0.05, 0.06, black, 0.14, 0.18, 0.29, head).rotation.z = 0.45;
+  kit.box(0.34, 0.08, 0.06, black, 0, -0.16, 0.28, head); // yelling mouth
+  kit.box(0.24, 0.1, 0.06, red, 0, -0.2, 0.28, head);
+  // arms pivot at the shoulder
+  const arm = (side: number) => {
+    const a = new THREE.Group();
+    a.position.set(side * 0.47, 1.45, 0);
+    kit.box(0.17, 0.62, 0.17, robe, 0, -0.28, 0, a);
+    kit.box(0.14, 0.22, 0.14, fur, 0, -0.66, 0, a);
+    kit.ball(0.13, furDark, 0, -0.8, 0, a); // fist
+    body.add(a);
+    return a;
+  };
+  const fistArm = arm(1);
+  const otherArm = arm(-1);
+
+  body.position.set(doorX, 0, front - 0.6);
+  body.visible = false;
+  house.add(body);
+
+  // speech bubble
+  const cv = document.createElement("canvas");
+  cv.width = 192;
+  cv.height = 96;
+  const bubbleCtx = cv.getContext("2d")!;
+  const bubbleTex = new THREE.CanvasTexture(cv);
+  bubbleTex.magFilter = THREE.NearestFilter;
+  bubbleTex.minFilter = THREE.NearestFilter;
+  const bubble = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), ps1Mat({ map: bubbleTex, emissive: 1, side: THREE.DoubleSide }));
+  bubble.position.set(doorX + 1.2, 3.3, front + 1.2);
+  bubble.visible = false;
+  house.add(bubble);
+
+  return { body, fistArm, otherArm, head, door, doorPivot, bubble, bubbleCtx, bubbleTex, doorX, front };
+}
+
+export function drawBubble(g: Grump, text: string, font: string) {
+  const c = g.bubbleCtx;
+  const W = c.canvas.width;
+  const H = c.canvas.height;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = "#000";
+  c.fillRect(4, 4, W - 8, H - 26);
+  c.fillRect(22, H - 26, 22, 14);
+  c.fillStyle = "#fff";
+  c.fillRect(8, 8, W - 16, H - 34);
+  c.fillRect(26, H - 28, 14, 12);
+  c.fillRect(20, H - 18, 8, 6);
+  c.fillStyle = "#c01818";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const lines = text.split("\n");
+  const size = lines.length > 1 ? 15 : 19;
+  c.font = `${size}px ${font}`;
+  lines.forEach((l, i) => c.fillText(l, W / 2, 8 + (H - 34) / 2 + (i - (lines.length - 1) / 2) * (size + 6)));
+  g.bubbleTex.needsUpdate = true;
 }

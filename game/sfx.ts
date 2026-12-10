@@ -82,6 +82,22 @@ export const sfx = {
     tone(220, t, 0.5, "square", 0.25, 40);
     [392, 330, 262, 196].forEach((f, i) => tone(f, t + 0.35 + i * 0.12, 0.16, "square", 0.14));
   },
+  /** A gravelly "BAH! HUM-BUG!" growl. */
+  grumble() {
+    const t = ac().currentTime;
+    tone(180, t, 0.32, "sawtooth", 0.28, 95);
+    tone(90, t, 0.32, "square", 0.18, 60);
+    burst(t, 0.2, 0.2);
+    tone(150, t + 0.45, 0.16, "sawtooth", 0.25, 120);
+    tone(120, t + 0.64, 0.3, "sawtooth", 0.25, 70);
+    tone(70, t + 0.64, 0.3, "square", 0.15, 45);
+  },
+  /** Creaky door. */
+  creak() {
+    const t = ac().currentTime;
+    tone(420, t, 0.5, "sawtooth", 0.06, 260);
+    tone(310, t + 0.05, 0.45, "square", 0.04, 520);
+  },
   whoosh() {
     const t = ac().currentTime;
     burst(t, 0.5, 0.25);

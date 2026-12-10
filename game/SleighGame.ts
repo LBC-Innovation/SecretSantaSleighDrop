@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { makePost, ps1Mat, shared, scaleUV } from "./ps1";
 import { presentTex, rng, snowTex, drawSign } from "./textures";
-import { buildHouse, Kit, planNeighborhood, type House } from "./houses";
+import { buildHouse, Kit, planNeighborhood, type House, drawBubble } from "./houses";
 import { hits, makeObstacle, type Kind, type Obstacle } from "./obstacles";
 import { sfx } from "./sfx";
 
@@ -837,8 +837,14 @@ export class SleighGame {
     } else {
       const s = new THREE.Vector3();
       this.delivered.sign.getWorldPosition(s);
-      pos = new THREE.Vector3(s.x + 0.8, 3.2, s.z + 6.5);
-      look = new THREE.Vector3(s.x + 0.3, 1.6, s.z);
+      if (this.delivered.grump) {
+        // pull back to fit the sign and the yelling grump on the porch
+        pos = new THREE.Vector3(s.x + 2.4, 3.6, s.z + 8.6);
+        look = new THREE.Vector3(s.x + 2.0, 2.0, s.z - 1);
+      } else {
+        pos = new THREE.Vector3(s.x + 0.8, 3.2, s.z + 6.5);
+        look = new THREE.Vector3(s.x + 0.3, 1.6, s.z);
+      }
     }
     if (this.camPos.lengthSq() === 0) {
       this.camPos.copy(pos);
@@ -855,7 +861,9 @@ export class SleighGame {
     if (this.state !== "delivering" && this.state !== "reveal") return;
     this.deliverT += dt;
     const h = this.delivered!;
-    if (this.state === "delivering" && this.deliverT > 2.6 && this.gifteeName) {
+    const grump = h.grump;
+    if (grump) this.updateGrump(grump, this.deliverT, dt);
+    if (this.state === "delivering" && this.deliverT > (grump ? 5.4 : 2.6) && this.gifteeName) {
       this.state = "reveal";
       this.flipT = 0;
       sfx.whoosh();
@@ -882,6 +890,55 @@ export class SleighGame {
         this.state = "done";
         this.opts.onFinished();
       }
+    }
+  }
+
+  /** The Grinch house: door bangs open, the grump storms out, yells and shakes his fist. */
+  private updateGrump(g: NonNullable<House["grump"]>, t: number, dt: number) {
+    const OPEN = 1.3, OUT = 1.7, YELL = 2.4;
+    const prev = t - dt;
+    const crossed = (at: number) => prev < at && t >= at;
+    if (crossed(OPEN)) sfx.creak();
+    // door swings open fast, then wobbles
+    const open = t < OPEN ? 0 : Math.min(1, (t - OPEN) / 0.25);
+    g.doorPivot.rotation.y = -open * 1.9 + (open >= 1 ? Math.sin((t - OPEN) * 14) * 0.08 * Math.exp(-(t - OPEN) * 2) : 0);
+    if (t < OUT) {
+      g.body.visible = false;
+      g.bubble.visible = false;
+      return;
+    }
+    g.body.visible = true;
+    // stomp out of the doorway onto the porch
+    const walk = Math.min(1, (t - OUT) / 0.7);
+    g.body.position.z = g.front - 0.6 + walk * 2.0;
+    g.body.position.x = g.doorX + walk * 0.4;
+    g.body.position.y = walk < 1 ? Math.abs(Math.sin(walk * Math.PI * 4)) * 0.18 : 0;
+    g.body.rotation.y = walk < 1 ? 0 : -0.35; // turn to glare up at the sleigh
+    if (crossed(YELL)) {
+      drawBubble(g, "BAH HUMBUG!", this.opts.font);
+      g.bubble.visible = true;
+      sfx.grumble();
+      this.flash("THE GRINCH IS NOT AMUSED!", 1800);
+    }
+    if (crossed(YELL + 1.6)) {
+      drawBubble(g, "GET OFF MY\nROOF, SANTA!", this.opts.font);
+      sfx.grumble();
+    }
+    if (crossed(YELL + 3.4)) drawBubble(g, "AND TAKE YOUR\nJOLLY WITH YOU!", this.opts.font);
+    if (crossed(YELL + 5.2)) sfx.grumble();
+    if (t >= YELL) {
+      // furious fist shaking + head bobbing + bubble jitter
+      const shake = Math.sin(t * 22);
+      g.fistArm.rotation.z = 2.6 + shake * 0.25;
+      g.fistArm.rotation.x = -0.3 + Math.sin(t * 11) * 0.15;
+      g.otherArm.rotation.z = -0.35 + Math.sin(t * 7) * 0.08; // hand on hip-ish
+      g.head.rotation.z = Math.sin(t * 18) * 0.08;
+      g.head.rotation.x = -0.25;
+      g.body.position.y = Math.abs(Math.sin(t * 9)) * 0.08; // hopping mad
+      g.bubble.position.y = 3.3 + Math.sin(t * 30) * 0.03;
+    } else {
+      g.fistArm.rotation.z = Math.sin(t * 12) * 0.3;
+      g.otherArm.rotation.z = -Math.sin(t * 12) * 0.3;
     }
   }
 
