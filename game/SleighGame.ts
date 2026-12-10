@@ -86,7 +86,8 @@ export class SleighGame {
   private climb = 0;
   private up = false;
   private down = false;
-  private speed = SPEED;
+  private speed = 0;
+  private titleEl!: HTMLDivElement;
   private time = 0;
   private misses = 0;
   private drops = 0;
@@ -99,7 +100,7 @@ export class SleighGame {
   private turboEl!: HTMLDivElement;
   private shieldT = 0;
   private crashT = 0;
-  private state: "flying" | "crashed" | "delivering" | "reveal" | "done" = "flying";
+  private state: "title" | "flying" | "crashed" | "delivering" | "reveal" | "done" = "title";
   private delivered: House | null = null;
   private deliverT = 0;
   private gifteeName: string | null = null;
@@ -136,12 +137,16 @@ export class SleighGame {
         <button type="button" class="hud-btn" data-dir="up" aria-label="Fly up">▲</button>
         <button type="button" class="hud-btn" data-dir="down" aria-label="Fly down">▼</button>
       </div>
-      <button type="button" class="hud-btn hud-drop" aria-label="Drop present">DROP</button>`;
+      <button type="button" class="hud-btn hud-drop" aria-label="Drop present">DROP</button>
+      ${titleCard(opts.forFun ?? false, window.matchMedia("(pointer: coarse)").matches)}`;
     container.appendChild(this.hud);
     this.statEl = this.hud.querySelector(".hud-stat")!;
     this.msgEl = this.hud.querySelector(".hud-msg")!;
     this.hintEl = this.hud.querySelector(".hud-hint")!;
     this.turboEl = this.hud.querySelector(".hud-turbo")!;
+    this.titleEl = this.hud.querySelector(".hud-title")!;
+    this.hud.classList.add("is-title");
+    this.titleEl.querySelector(".title-start")!.addEventListener("click", () => this.begin());
     if (window.matchMedia("(pointer: coarse)").matches) this.hintEl.textContent = "HOLD ▲▼ TO FLY · TAP DROP";
     this.muteBtn = this.hud.querySelector(".hud-mute")!;
     this.updateMuteBtn();
@@ -174,8 +179,6 @@ export class SleighGame {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    sfx.startMusic();
-    this.flash(`${this.houseCount} HOMES ON THE ROUTE`, 2200);
     this.clock.start();
     this.loop();
     if (process.env.NODE_ENV !== "production") (window as unknown as { __sleigh?: SleighGame }).__sleigh = this;
@@ -329,6 +332,7 @@ export class SleighGame {
   // ------------------------------------------------------------------ input
   private onPointer = (e: PointerEvent) => {
     e.preventDefault();
+    if (this.state === "title") return;
     this.drop();
   };
   private onKeyDown = (e: KeyboardEvent) => {
@@ -336,7 +340,10 @@ export class SleighGame {
     if (c === "ArrowUp" || c === "KeyW") this.up = true;
     else if (c === "ArrowDown" || c === "KeyS") this.down = true;
     else if (c === "Space" || c === "Enter") {
-      if (!e.repeat) this.drop();
+      if (e.repeat) {
+        // ignore held keys
+      } else if (this.state === "title") this.begin();
+      else this.drop();
     } else return;
     e.preventDefault();
     sfx.unlock();
@@ -345,6 +352,18 @@ export class SleighGame {
     if (e.code === "ArrowUp" || e.code === "KeyW") this.up = false;
     if (e.code === "ArrowDown" || e.code === "KeyS") this.down = false;
   };
+
+  /** Leave the title card and take off. */
+  private begin() {
+    if (this.state !== "title") return;
+    sfx.unlock();
+    this.state = "flying";
+    this.up = this.down = false;
+    this.hud.classList.remove("is-title");
+    this.titleEl.remove();
+    sfx.startMusic();
+    this.flash(`${this.houseCount} HOMES ON THE ROUTE`, 2200);
+  }
 
   private drop() {
     sfx.unlock();
@@ -392,7 +411,8 @@ export class SleighGame {
       this.sleigh.rotation.x += dt * 4;
       if (this.crashT > 1.9) this.restart();
     }
-    if (this.state !== "flying") this.speed = Math.max(0, this.speed - 4 * dt);
+    if (this.state === "title") this.speed = 0;
+    else if (this.state !== "flying") this.speed = Math.max(0, this.speed - 4 * dt);
     else {
       const target = this.turboT > 0 ? TURBO_SPEED : SPEED;
       this.speed += (target - this.speed) * Math.min(1, dt * (this.turboT > 0 ? 4 : 2));
@@ -406,7 +426,7 @@ export class SleighGame {
     this.reindeerLegs.forEach((l, i) => (l.rotation.z = Math.sin(gallop + (i % 4 < 2 ? 0 : Math.PI)) * 0.6));
 
     // ---- houses: recycle along the street (frozen after a delivery) ----
-    if (this.state === "flying" || this.state === "crashed") {
+    if (this.state === "title" || this.state === "flying" || this.state === "crashed") {
       const kMin = Math.max(FIRST_HOUSE, Math.floor((this.sx - 22) / SPACING));
       for (let k = kMin; k < kMin + WINDOW; k++) {
         const h = this.houses[(k - FIRST_HOUSE) % this.houses.length];
@@ -923,4 +943,41 @@ export class SleighGame {
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+// ------------------------------------------------------------------ title card
+function titleCard(forFun: boolean, touch: boolean) {
+  const controls = touch
+    ? `<li><b>HOLD ▲ ▼</b> (bottom left) to fly up and down</li>
+       <li><b>TAP DROP</b> (bottom right) to drop a present</li>`
+    : `<li><b>▲ ▼</b> or <b>W S</b> to fly up and down</li>
+       <li><b>SPACE</b> or <b>CLICK</b> to drop a present</li>`;
+  const goal = forFun
+    ? "This run is just for fun. Your match is already locked in and won't change."
+    : "Drop a present down the chimney of your favorite house. Whoever lives there is the person you're Secret Santa for!";
+  return `
+  <div class="hud-title" role="dialog" aria-label="How to play">
+    <div class="title-card">
+      <div class="title-logo">SLEIGH<br>DROP</div>
+      ${forFun ? '<div class="title-sub">★ JUST FOR FUN ★</div>' : '<div class="title-sub">A SECRET SANTA ADVENTURE</div>'}
+      <p class="title-goal">${goal}</p>
+      <div class="title-cols">
+        <div>
+          <h3>RULES</h3>
+          <ul>
+            <li>🏠 House signs are snowed over. You'll see whose house it is once your present lands.</li>
+            <li>🎁 Presents keep moving forward as they fall, so <b>drop early</b>. One every half second.</li>
+            <li>🎈 Dodge <b>balloons, planes and storm clouds</b>. A crash loses your present and sends you back to the start.</li>
+            <li>🔔 Grab a golden <b>Turbo Bell</b> for 5 seconds of super speed. You'll smash right through obstacles!</li>
+            <li>✨ Missing a lot? Guide dots appear to help you aim.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>CONTROLS</h3>
+          <ul>${controls}</ul>
+        </div>
+      </div>
+      <button type="button" class="title-start">${touch ? "TAP TO START ▶" : "PRESS SPACE TO START ▶"}</button>
+    </div>
+  </div>`;
 }

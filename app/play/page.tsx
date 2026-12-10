@@ -185,19 +185,10 @@ export default function PlayPage() {
               ))}
             </div>
           </div>
-          <div className="panel" style={{ textAlign: "left" }}>
-            <h2>HOW TO PLAY</h2>
-            <p style={{ fontSize: 26, color: "var(--gold)", margin: "0 0 12px" }}>
-              🎁 Drop a present down the chimney of your favorite house!
-            </p>
-            <ul style={{ margin: 0, paddingLeft: 22, lineHeight: 1.35 }}>
-              <li>Every house is decorated differently. Pick the one you like best (maybe not the Grinch&apos;s...).</li>
-              <li>Fly up and down with <b>▲ ▼</b> (or <b>W</b>/<b>S</b> or the arrow keys).</li>
-              <li>Drop with <b>DROP</b>, a tap, or <b>SPACE</b>. Presents keep moving forward as they fall, so drop early!</li>
-              <li><b style={{ color: "#ff8a8a" }}>Dodge the balloons, planes and storm clouds.</b> If Santa crashes, the present falls and you start over.</li>
-            </ul>
-          </div>
-          <button className="btn green big" onClick={() => { sfx.unlock(); setStep("game"); }}>START ▶</button>
+          <p style={{ fontSize: 24, color: "var(--gold)" }}>
+            🎁 Drop a present down the chimney of your favorite house! The rules and controls are on the next screen.
+          </p>
+          <button className="btn green big" onClick={() => { sfx.unlock(); setStep("game"); }}>LET&apos;S GO ▶</button>
         </div>
       )}
 
