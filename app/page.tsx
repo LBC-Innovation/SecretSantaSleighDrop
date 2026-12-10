@@ -25,7 +25,7 @@ export default function Home() {
 
   return (
     <main className="wrap center">
-      <p className="pixel muted" style={{ fontSize: 10, marginTop: 30 }}>THE OFFICE PRESENTS</p>
+      <p className="pixel muted" style={{ fontSize: 10, marginTop: 30 }}>BLUE LINE SOLUTIONS PRESENTS</p>
       <h1 style={{ fontSize: "clamp(28px, 8vw, 54px)" }}>SLEIGH<br />DROP</h1>
       <h2>A Secret Santa Adventure</h2>
 
